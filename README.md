@@ -340,7 +340,9 @@ placeholder, or drop all of a node's arguments, another Style without missing sl
 is chosen: preferably one using only slots `styles[0]` uses (e.g. an `f`-only Style
 for a partial application `deriv(…, f)`), most slots first, earlier on ties. A Style
 without slots (e.g. a concept title) is never chosen for a node with filled children
-unless it is the only Style.
+unless it is the only Style, with one exception: if `styles[0]` would show a placeholder
+and no Style covers the filled children (e.g. `id` applied only to its implicit type),
+a Style named `fn` without slots, meaning the function itself, is chosen.
 
 Automatic inference requires every locale projection to use the same slot set
 and only ordinary text/formula fields (`mode`, `body`, optional `separator`).

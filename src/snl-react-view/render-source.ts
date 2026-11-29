@@ -109,7 +109,13 @@ export function resolveStyle(
       //    applied), else any; the most slots wins, earlier on ties.
       const covering = bestCoveringStyle(macro.styles, filled, firstUsage) ?? bestCoveringStyle(macro.styles, filled)
       if (covering) return covering
-      // 3. Never let a Style without slots swallow a node's arguments, unless it is the only one.
+      // 4. The default would show a missing slot and nothing covers the filled children (e.g. `id`
+      //    applied only to its implicit type): the function itself, a slotless Style named `fn`.
+      if (filled.length > 0 && firstUsage && ![...firstUsage].every(index => filled.includes(index))) {
+        const fn = macro.styles.find(candidate => candidate.style_name === 'fn' && fixedSlotUsage(candidate)?.size === 0)
+        if (fn) return fn
+      }
+      // 5. Never let a Style without slots swallow a node's arguments, unless it is the only one.
       if (filled.length > 0) {
         const withSlots = macro.styles.find(candidate => fixedSlotUsage(candidate)?.size !== 0)
         if (withSlots) return withSlots

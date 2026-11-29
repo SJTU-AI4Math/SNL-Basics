@@ -9,7 +9,9 @@
   would show a placeholder (e.g. a partial application) or drop all of a node's
   arguments (a Style without slots) is another Style without missing slots chosen,
   preferably one using only slots `styles[0]` uses, most slots first. A Style without
-  slots is never chosen for a node with filled children unless it is the only Style.
+  slots is never chosen for a node with filled children unless it is the only Style,
+  except a slotless Style named `fn` (the function itself) when `styles[0]` would show
+  a placeholder and nothing else covers the filled children (`id □₁` → `id`).
   To keep a previous choice, write the Style explicitly (`[style]`).
 - Bound variables can name a binder page-wide (`x@##id`, binder `@x@##id`;
   `binder_id`, source `{type: 'element_id'}`), and hover highlighting resolves it

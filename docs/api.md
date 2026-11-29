@@ -114,8 +114,10 @@ When source omits `[style]`, fixed-arity macros select the first eligible Style
 whose exact referenced-slot set equals the filled-child-slot set; if none matches,
 `styles[0]` when it has no missing slot (and uses a slot, for a node with filled
 children); otherwise the Style with no missing slots using the most slots, preferring
-Styles whose slots `styles[0]` also uses (earliest on ties); a Style without slots is
-never chosen for a node with filled children unless it is the only Style; then the first
+Styles whose slots `styles[0]` also uses (earliest on ties); if `styles[0]` would show
+a missing slot and nothing covers, a Style named `fn` without slots (the function
+itself); otherwise a Style without slots is never chosen for a node with filled
+children unless it is the only Style; then the first
 Style with slots, or `styles[0]`. Exact matching requires matching slot sets across every
 locale (the other steps use the union of the locales' slots)
 and only understood text/formula fields. Block/opaque projections, empty text

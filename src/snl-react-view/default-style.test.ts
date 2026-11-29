@@ -134,6 +134,23 @@ describe('automatic selection boundaries', () => {
     expect(resolveStyle(parseSnlSyntaxTree('Module.finrank(R,M)'), { ...data, styles: [concept] }).style_name).toBe('concept')
   })
 
+  it('shows the function itself (`fn`) instead of a missing slot when nothing else covers', () => {
+    const style = (style_name: string, body: string, mode: 'formula_inline' | 'text' = 'formula_inline') =>
+      ({ style_name, tags: [], template: { mode, body } })
+    const id = { ...macro(), styles: [style('default', '#1'), style('fn', '\\mathrm{id}'), style('concept', 'identity', 'text')] }
+    // `id α` (only the implicit type): `fn`, not `id □₁` and not the concept title.
+    expect(resolveStyle(parseSnlSyntaxTree('id(A)'), id).style_name).toBe('fn')
+    // Complete applications keep the default; the bare constant takes the first slotless Style.
+    expect(resolveStyle(parseSnlSyntaxTree('id(A,x)'), id).style_name).toBe('default')
+    expect(resolveStyle(parseSnlSyntaxTree('id'), id).style_name).toBe('fn')
+    // A covering Style with slots still wins over `fn`.
+    const deriv = { ...macro(), styles: [style('default', "#5'(#6)"), style('fn', 'D'), style('partial', "#5'")] }
+    expect(resolveStyle(parseSnlSyntaxTree('deriv(k,i,F,j,l,f)'), deriv).style_name).toBe('partial')
+    // A default that is itself slotless (concept first) is not a missing slot: no `fn` carve-out.
+    const conceptFirst = { ...macro(), styles: [style('concept', 'rank', 'text'), style('fn', 'r'), style('applied', 'r(#3)')] }
+    expect(resolveStyle(parseSnlSyntaxTree('M(a,b)'), conceptFirst).style_name).toBe('applied')
+  })
+
   it('validates all templates before selection, including malformed unselected styles', () => {
     const data = selectionMacro()
     data.styles.push({ style_name: 'bad', tags: [], template: { mode: 'text', body: '#100' } })
