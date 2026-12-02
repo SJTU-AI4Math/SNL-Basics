@@ -544,6 +544,27 @@ structural and does not depend on a child renderer calling `stopPropagation()`.
 />
 ```
 
+### Hover content in sections
+
+`hoverSections(state, defaults)` customizes the default tooltip without replacing
+it. `state.node` / `state.macro` are the hovered node and its Macro; `defaults` is
+one section, `macro` (name, kind, description). Return the sections to show:
+they are rendered with a rule between neighbours, and a section with `fold` is a
+folded block (`summary` always visible). Basics adds no domain content of its
+own; hosts that draw their own popovers can reuse `SnlHoverCard` and
+`nodeStyleShape(node, macro, language)`, the node's selected Style with every
+slot empty (`□ + □`), or `null` for a leaf or a Style without slots.
+
+```tsx
+hooks={{
+  hoverSections: (state, defaults) => [
+    myTypeSection(state.node),                       // { id, content }
+    ...defaults,
+    { id: 'more', content: <Details />, fold: { summary: 'More' } },
+  ],
+}}
+```
+
 ### Disable tooltips entirely
 
 `renderTooltip` returning `null` suppresses the tooltip while keeping hover

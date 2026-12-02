@@ -249,6 +249,14 @@
   pointer-events: auto;
 }
 
+/* Sectioned hover content (SnlHoverCard): a rule between sections; a folded
+   section keeps its summary on the disclosure marker's line. */
+.snl-hover-sections { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.snl-hover-separator { margin: 0; border: 0; border-top: 1px solid currentColor; opacity: 0.2; }
+.snl-hover-section { min-width: 0; }
+.snl-hover-fold > summary { cursor: pointer; }
+.snl-hover-fold > summary > * { display: inline-block; vertical-align: baseline; max-width: calc(100% - 1.2em); }
+
 .snl-hover-tooltip .tooltip-title {
   font-weight: 600;
   font-size: 12px;

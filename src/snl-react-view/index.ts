@@ -244,6 +244,12 @@ export {
   type KindPalette,
 } from './kind-palette'
 export {
+  SnlHoverCard,
+  nodeStyleShape,
+  type SnlHoverSection,
+} from './hover-sections'
+export { defaultHoverSections } from './hooks'
+export {
   copyTextToClipboard,
   defaultContextMenuItems,
   stripTexMetadata,
@@ -300,6 +306,7 @@ export {
   type FormulaForeignResolverOptions,
   type FormulaRenderPlan,
   resolveStyle,
+  styleSlotUsage,
   resolve_style_template,
   sanitizeHtmlDataAttr,
   wrapForParent,

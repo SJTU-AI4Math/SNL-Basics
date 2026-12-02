@@ -12,6 +12,7 @@ import {
 } from './highlight-strategy'
 import { CenteredRenderer, EnumerateRenderer, ListRenderer, RightRenderer, TableRenderer } from './block-renderers'
 import type { SnlContextMenuContext, SnlContextMenuItem } from './context-menu'
+import { SnlHoverCard, type SnlHoverSection } from './hover-sections'
 
 
 /** Shared mutable channel for one uninterrupted hover lifecycle. */
@@ -65,6 +66,15 @@ export interface SnlTooltipState {
   info: SnlMacroInfo | null                    // resolved async; null while loading
   loading: boolean
   source: SnlResolvedSource | null             // resolved via resolveSource hook
+  /** The hovered node, when the target maps to a tree path. */
+  node?: SnlSyntaxTree
+  /** The hovered node's Macro, when loaded. */
+  macro?: SnlMacro | null
+  /**
+   * The tooltip's sections after {@link SnlRenderHooks.hoverSections}; set only when
+   * that hook is given. The default tooltip renders them in place of its own content.
+   */
+  sections?: readonly SnlHoverSection[]
 }
 
 /** What could not be rendered; passed to {@link SnlRenderHooks.renderError}. */
@@ -198,6 +208,19 @@ export interface SnlRenderHooks {
   renderTooltip?: (state: SnlTooltipState) => ReactElement | null
 
   /**
+   * Sync, pure — the hover tooltip's content as sections. Receives the tooltip state
+   * (with the hovered `node` and its `macro`) and the default sections
+   * ({@link defaultHoverSections}: the Macro's name, kind and description) and returns
+   * the sections to show, e.g. the defaults plus host sections. Rendered with a rule
+   * between sections; a section may be folded. The result reaches `renderTooltip` as
+   * `state.sections`. Default: undefined (the built-in content).
+   */
+  hoverSections?: (
+    state: SnlTooltipState,
+    defaults: readonly SnlHoverSection[],
+  ) => readonly SnlHoverSection[]
+
+  /**
    * Sync React render of content that could not be rendered (see
    * {@link SnlRenderFailure}). Default: a small, muted, localized "cannot
    * display" note; error details and source are never shown to readers.
@@ -227,6 +250,11 @@ export interface SnlRenderHooks {
   renderers?: SnlRendererRegistry
 }
 
+/** The default tooltip content as one section, `macro`: name, kind, description, source. */
+export function defaultHoverSections(state: SnlTooltipState): SnlHoverSection[] {
+  return [{ id: 'macro', content: <DefaultTooltipContent state={state} /> }]
+}
+
 function defaultRenderTooltip(state: SnlTooltipState): ReactElement | null {
   return (
     <div
@@ -234,6 +262,14 @@ function defaultRenderTooltip(state: SnlTooltipState): ReactElement | null {
       data-locked={state.locked ? 'true' : undefined}
       style={{ left: state.x, top: state.y }}
     >
+      {state.sections ? <SnlHoverCard sections={state.sections} /> : <DefaultTooltipContent state={state} />}
+    </div>
+  )
+}
+
+function DefaultTooltipContent({ state }: { state: SnlTooltipState }): ReactElement {
+  return (
+    <>
       <div className="tooltip-title">{state.name}</div>
       <div className="tooltip-kind">
         kind: {state.kind || '(none)'}
@@ -259,7 +295,7 @@ function defaultRenderTooltip(state: SnlTooltipState): ReactElement | null {
           ) : null}
         </>
       )}
-    </div>
+    </>
   )
 }
 

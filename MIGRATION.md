@@ -19,6 +19,11 @@
   items (`contextMenuItems` hook). Render failures go through the `renderError`
   hook (quiet by default; no KaTeX red source). `MacroDataDriver.peek_macro` lets
   cached trees render in their first frame. Identifiers may contain `'`.
+- Hover content in sections: the `hoverSections(state, defaults)` hook rearranges
+  the default tooltip's sections (`SnlTooltipState` gains `node`, `macro` and
+  `sections`); `SnlHoverCard` renders sections with rules and folded blocks;
+  `nodeStyleShape` gives the hovered node's Style with empty slots;
+  `styleSlotUsage` the slots a Style uses. Without the hook the tooltip is unchanged.
 - No Macro schema (11), Tree schema (3), or workspace data (0.1.0) migration.
 
 ## Package 0.3.5

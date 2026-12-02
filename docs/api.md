@@ -259,6 +259,13 @@ phase receives a shared `SnlHoverSession` through the hook-specific
 `SnlHoverPhaseEvent.session`; its stable
 `id` and `data: Map<unknown, unknown>` provide an explicit communication channel
 between the independently replaceable hooks.
+`hoverSections(state, defaults)` returns the tooltip's content as
+`SnlHoverSection[]` (`{id, content, fold?: {summary, open?}}`); `defaults` is the
+built-in `macro` section and `state.node` / `state.macro` are the hovered node and
+its Macro. The result reaches `renderTooltip` as `state.sections`. `SnlHoverCard`
+renders sections (rules between them, `<details>` for folded ones) and
+`nodeStyleShape(node, macro, language?)` returns the node's selected Style with no
+children (all slots empty), or `null` for a leaf or a Style without fixed slots.
 `SnlActivationController` additionally configures the default phase behavior at
 initialization time: disable it, replace handlers for phases 0/1/2, or attach
 consumer parameters without rebuilding the view's timers.

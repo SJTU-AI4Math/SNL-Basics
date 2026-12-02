@@ -138,6 +138,11 @@ export function resolveStyle(
  * or `undefined` when that cannot be known: block or opaque renderer templates, variadic or
  * invalid bodies, and empty text bodies (which append every child).
  */
+/** Slots a Style's templates use (union over locales); `undefined` for variadic/block Styles. */
+export function styleSlotUsage(style: SnlMacroStyle): Set<number> | undefined {
+  return fixedSlotUsage(style)
+}
+
 function fixedSlotUsage(style: SnlMacroStyle): Set<number> | undefined {
   const templates = 'type' in style.template
     ? Object.values((style.template as I18n<string, SnlMacroTemplate>).values)

@@ -85,6 +85,7 @@ import {
   type KindPalette,
 } from '../snl-react-view/kind-palette'
 import {
+  defaultHoverSections,
   defaultRenderHooks,
   type SnlRenderHooks,
   type SnlHoverPhaseEvent,
@@ -1045,7 +1046,10 @@ export function SnlSyntaxTreeView({
   // A lock pins a *rendered* tooltip. When `renderTooltip` suppresses it
   // (returns null), there is nothing visible to pin: a hidden lock would
   // freeze the highlight and swallow every later hover in this view.
-  const renderedTooltip = tooltip ? (mergedHooks.renderTooltip?.(tooltip) ?? null) : null
+  const tooltipShown = tooltip && mergedHooks.hoverSections
+    ? { ...tooltip, sections: mergedHooks.hoverSections(tooltip, defaultHoverSections(tooltip)) }
+    : tooltip
+  const renderedTooltip = tooltipShown ? (mergedHooks.renderTooltip?.(tooltipShown) ?? null) : null
   const tooltipLocked = tooltip?.locked === true && renderedTooltip !== null
 
   const prefetchTimerRef = useRef<number | null>(null)
@@ -1451,6 +1455,8 @@ export function SnlSyntaxTreeView({
       bindingHint,
       info: null,
       source,
+      node: actualNode,
+      macro: macro ?? null,
     })
 
     if (lockImmediately) {
