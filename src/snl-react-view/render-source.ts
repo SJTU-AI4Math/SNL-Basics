@@ -45,8 +45,9 @@ import { readSnlSvgBlockWidthPx } from '../snl-macro/svg-template-options'
  * KaTeX's `\htmlData` uses `,` as an attr separator and `{` / `}` as brace
  * delimiters, so those characters MUST NOT appear inside a value or KaTeX's
  * tokenizer misparses the attribute list. `#` is a template-substitution
- * marker in the surrounding LaTeX and would confuse downstream tools. All
- * three get replaced with `_` — lossy but visible in the rendered
+ * marker in the surrounding LaTeX and would confuse downstream tools, and `%`
+ * starts a TeX comment while an enclosing argument is tokenized. All of these
+ * get replaced with `_` — lossy but visible in the rendered
  * `data-name="…"` attribute, which is purely metadata (hover / tooltip look
  * up the macro by the ORIGINAL name via the tree, not the attr).
  *
@@ -61,7 +62,7 @@ export function sanitizeHtmlDataAttr(value: string): string {
   if (/[\u0000-\u001f\u007f]/.test(value)) {
     throw new Error(`invalid \\htmlData attribute value (control char): ${JSON.stringify(value)}`)
   }
-  return value.replace(/[,{}#]/g, '_')
+  return value.replace(/[,{}#%]/g, '_')
 }
 
 /**

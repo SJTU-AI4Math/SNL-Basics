@@ -131,7 +131,11 @@ Plain Macro and style identifiers accept the legacy ASCII set (`A-Z`, `a-z`,
 `0-9`, `_`, leading `\\`, and subsequent `.`/`-`) plus visible non-ASCII
 Unicode code points. ASCII punctuation outside that allow-list, whitespace,
 controls, format controls (including zero-width/bidi controls), and lone UTF-16
-surrogates are rejected. `isSnlIdentifier` exposes the exact shared policy.
+surrogates are rejected. A dotted component may be quoted as in Lean, `«…»`: inside
+it any visible character is literal, ASCII punctuation included (`«term_=_»`,
+`Lean.Parser.Tactic.«tacticExists_,,»`, `«tacticBy_cases_:_».arg1`); the guillemets
+are part of the name. An incomplete or empty `«` segment is an ordinary character.
+`isSnlIdentifier` exposes the exact shared policy.
 
 ## Parser and serialization
 

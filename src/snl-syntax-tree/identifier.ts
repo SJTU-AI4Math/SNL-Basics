@@ -5,6 +5,12 @@
  * carries SNL syntax. Non-ASCII code points are accepted broadly unless they
  * are whitespace or invisible/control characters. This keeps Unicode names
  * lossless without letting structural ASCII punctuation become ambiguous.
+ *
+ * A dotted component may be quoted as Lean quotes it, `«…»`: inside, every
+ * visible character is literal, ASCII punctuation included (`«term_=_»`,
+ * `Lean.Parser.Tactic.«tacticExists_,,»`). The guillemets are part of the name.
+ * A `«` that does not open a complete, nonempty segment at the start of a
+ * component is an ordinary non-ASCII character, as before.
  */
 const ASCII_START = /^[A-Za-z0-9_\\]$/
 // `'` continues a name (Lean primes such as `Stream'.cons`); it has no SNL syntax role, KaTeX
@@ -30,17 +36,35 @@ export function snlIdentifierCharLength(
   return UNSAFE_UNICODE.test(char) ? 0 : char.length
 }
 
+/** Length of the `«…»` segment opening at `index` (guillemets included), or 0. */
+function quotedSegmentLength(input: string, index: number): number {
+  if (input[index] !== '«') return 0
+  const close = input.indexOf('»', index + 1)
+  if (close <= index + 1) return 0
+  const body = input.slice(index + 1, close)
+  return body.includes('«') || UNSAFE_UNICODE.test(body) ? 0 : close + 1 - index
+}
+
+/** Length of the plain IDENT token starting at `index`; 0 when none starts there. */
+export function snlIdentifierLength(input: string, index: number): number {
+  let at = index
+  let componentStart = true
+  while (at < input.length) {
+    const quoted = componentStart ? quotedSegmentLength(input, at) : 0
+    if (quoted > 0) {
+      at += quoted
+      componentStart = false
+      continue
+    }
+    const length = snlIdentifierCharLength(input, at, at === index)
+    if (length === 0) break
+    componentStart = input[at] === '.'
+    at += length
+  }
+  return at - index
+}
+
 /** True exactly when `value` is one complete SNL plain IDENT token. */
 export function isSnlIdentifier(value: string): boolean {
-  if (value.length === 0) return false
-  let index = 0
-  let length = snlIdentifierCharLength(value, index, true)
-  if (length === 0) return false
-  index += length
-  while (index < value.length) {
-    length = snlIdentifierCharLength(value, index, false)
-    if (length === 0) return false
-    index += length
-  }
-  return true
+  return value.length > 0 && snlIdentifierLength(value, 0) === value.length
 }

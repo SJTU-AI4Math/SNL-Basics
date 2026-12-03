@@ -1,4 +1,4 @@
-import { snlIdentifierCharLength } from './identifier'
+import { snlIdentifierLength } from './identifier'
 import {
   createEmptySnlSyntaxTreeNode,
   createSnlSyntaxTreeNode,
@@ -176,10 +176,10 @@ function tokenize(input: string): Token[] {
       continue
     }
 
-    const initialIdentifierLength = snlIdentifierCharLength(input, i, true)
-    if (initialIdentifierLength > 0) {
+    const identifierLength = snlIdentifierLength(input, i)
+    if (identifierLength > 0) {
       const start = i
-      i += initialIdentifierLength
+      i += identifierLength
       // 支持 Lean 风格命名 + 点缀后缀（原 style），如 DivRing.div.inlineDiv。
       // 允许开头的反斜杠（`\i` / `\operatorname` 等 LaTeX 命令名 as leaf id）。
       // 允许可见的非 ASCII Unicode；ASCII 仍采用显式白名单，Unicode
@@ -189,11 +189,7 @@ function tokenize(input: string): Token[] {
       // 作为 numeral literal 使用（`3`, `1.5` 等），下游 fallback 会按
       // math-mode 数字裸渲。仍然是 IDENT 类型—— parser 不区分 numeric-only 与
       // 一般 identifier，语义在 render fallback (fallbackLatexSymbol) 里分岔。
-      while (i < input.length) {
-        const length = snlIdentifierCharLength(input, i, false)
-        if (length === 0) break
-        i += length
-      }
+      // `«…»` 分量（Lean 的引号名，如 «term_=_»）内部的 ASCII 标点属于名字。
       tokens.push({ type: 'IDENT', value: input.slice(start, i), position: start })
       continue
     }

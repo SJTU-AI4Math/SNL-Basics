@@ -32,4 +32,18 @@ describe('isSnlIdentifier', () => {
       '\u0000', '\u200b', '\u200d', '\u202e', '\ud800',
     ]) expect(isSnlIdentifier(`a${char}b`), JSON.stringify(char)).toBe(false)
   })
+
+  it('accepts a Lean «…» component with any visible ASCII punctuation', () => {
+    for (const name of [
+      '«term_=_»', '«tacticBy_cases_:_»', 'Lean.Parser.Tactic.«tacticExists_,,»',
+      '«tacticBy_cases_:_».arg1', 'A.«x.y».b', '«term_[_]»', '«term_$_»', '«term_%_»', '«term#_»', '«term{_}»',
+    ]) expect(isSnlIdentifier(name), name).toBe(true)
+  })
+
+  it('keeps quoting to complete, nonempty component segments', () => {
+    for (const name of ['«a=b', 'a=b»', 'a«x=y»', '«»=', '«a b»', '«a\u200bb»', '«a\nb»', '«a«b=c»'])
+      expect(isSnlIdentifier(name), name).toBe(false)
+    // a lone or non-initial guillemet stays an ordinary character
+    for (const name of ['«a', 'a»', 'a«b»', '«»']) expect(isSnlIdentifier(name), name).toBe(true)
+  })
 })
