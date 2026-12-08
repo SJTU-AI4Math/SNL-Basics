@@ -251,9 +251,10 @@ and appearance. Temporary roots default to metadata-transparent `sub`; unknown
 names become `fvar` after Macro-aware semantic resolution. `onDiagnostics`
 reports fail-closed source errors and style fallback warnings.
 
-`SnlInteractionDriver` provides delegated hover, leave, click, and literal
-Ctrl-click callbacks. Each callback receives the original syntax-tree node and
-its stable tree path.
+`SnlInteractionDriver` provides delegated hover, leave, click, literal
+Ctrl-click and middle-click (`on_middle_click`) callbacks. Each callback receives
+the original syntax-tree node and its stable tree path. A middle click is taken
+(and the browser's autoscroll suppressed) only where `on_middle_click` is set.
 
 `SnlRenderHooks` exposes independent `onHover`, `onHover1s`, and `onHover2s`
 hooks. By default immediate hover only highlights, one second shows the tooltip,

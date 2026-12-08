@@ -12,6 +12,7 @@ import {
   useState,
   useContext,
   type KeyboardEventHandler,
+  type MouseEvent as ReactMouseEvent,
   type MouseEventHandler,
   type MutableRefObject,
   type ReactElement,
@@ -123,6 +124,8 @@ interface KatexContainerHandlers {
   readonly onMouseMove: MouseEventHandler<HTMLDivElement>
   readonly onMouseLeave: MouseEventHandler<HTMLDivElement>
   readonly onClick: MouseEventHandler<HTMLDivElement>
+  readonly onAuxClick: MouseEventHandler<HTMLDivElement>
+  readonly onMouseDown: MouseEventHandler<HTMLDivElement>
   readonly onContextMenu: MouseEventHandler<HTMLDivElement>
   readonly onKeyDown: KeyboardEventHandler<HTMLDivElement>
 }
@@ -142,6 +145,8 @@ const StableKatexContainer = memo(forwardRef<HTMLDivElement, StableKatexContaine
       onMouseMove={(event) => handlersRef.current.onMouseMove(event)}
       onMouseLeave={(event) => handlersRef.current.onMouseLeave(event)}
       onClick={(event) => handlersRef.current.onClick(event)}
+      onAuxClick={(event) => handlersRef.current.onAuxClick(event)}
+      onMouseDown={(event) => handlersRef.current.onMouseDown(event)}
       onContextMenu={(event) => handlersRef.current.onContextMenu(event)}
       onKeyDown={(event) => handlersRef.current.onKeyDown(event)}
     />
@@ -1107,7 +1112,8 @@ export function SnlSyntaxTreeView({
     containerRef.current = node
   }, [])
   const katexHandlersRef = useRef<KatexContainerHandlers>({
-    onMouseMove: () => {}, onMouseLeave: () => {}, onClick: () => {}, onContextMenu: () => {}, onKeyDown: () => {},
+    onMouseMove: () => {}, onMouseLeave: () => {}, onClick: () => {}, onAuxClick: () => {}, onMouseDown: () => {},
+    onContextMenu: () => {}, onKeyDown: () => {},
   })
   const bvarScopeIndexRef = useRef<Map<string, BvarScopeEntry>>(new Map())
 
@@ -1691,6 +1697,44 @@ export function SnlSyntaxTreeView({
     })
   }
 
+  // Middle click on a node: the driver's on_middle_click (e.g. open in a new tab). Only
+  // nodes with a handler take the event; elsewhere the browser keeps its default.
+  const middleClickTarget = (event: ReactMouseEvent<HTMLDivElement>): HTMLElement | null => {
+    if (event.button !== 1 || !_interaction_driver?.on_middle_click) return null
+    const container = containerRef.current
+    if (!container || !ownsSemanticEvent(container, event.target)) return null
+    const ElementCtor = container.ownerDocument.defaultView?.Element
+    const eventTarget = ElementCtor && event.target instanceof ElementCtor ? event.target as Element : null
+    const el = eventTarget?.closest<HTMLElement>('[data-tree-path]') ?? null
+    if (!el || !container.contains(el)) return null
+    if (hasOwnedInteractionBoundary(eventTarget!, el)) return null
+    return el
+  }
+  // Suppress middle-button autoscroll where a middle click is handled.
+  const handleMouseDown: MouseEventHandler<HTMLDivElement> = (event) => {
+    if (middleClickTarget(event)) event.preventDefault()
+  }
+  const handleAuxClick: MouseEventHandler<HTMLDivElement> = (event) => {
+    const el = middleClickTarget(event)
+    if (!el) return
+    const node = resolveTreePath(renderTree, decodeTreePath(el.getAttribute('data-tree-path') ?? ''))
+    if (!node) return
+    event.preventDefault()
+    const ctx: SnlInteractionContext = {
+      node,
+      tree_path: decodeTreePath(el.getAttribute('data-tree-path') ?? ''),
+      macro: resolvedMacros[node.macro_name] ?? null,
+      target: el,
+      client_x: event.clientX,
+      client_y: event.clientY,
+      ctrl_key: event.ctrlKey,
+      meta_key: event.metaKey,
+      shift_key: event.shiftKey,
+      alt_key: event.altKey,
+    }
+    void _interaction_driver!.dispatch_middle_click(ctx).catch(() => {})
+  }
+
   // Right-click on a subtree: copy its TeX source, plus consumer actions.
   const handleContextMenu: MouseEventHandler<HTMLDivElement> = (event) => {
     const container = containerRef.current
@@ -1892,10 +1936,12 @@ export function SnlSyntaxTreeView({
       onMouseMove: handleKaTeXMouseMove,
       onMouseLeave: handleKaTeXMouseLeave,
       onClick: handleClick,
+      onAuxClick: handleAuxClick,
+      onMouseDown: handleMouseDown,
       onContextMenu: handleContextMenu,
       onKeyDown: handleKeyDown,
     }
-  }, [handleKaTeXMouseMove, handleKaTeXMouseLeave, handleClick, handleContextMenu, handleKeyDown])
+  }, [handleKaTeXMouseMove, handleKaTeXMouseLeave, handleClick, handleAuxClick, handleMouseDown, handleContextMenu, handleKeyDown])
   useEffect(() => {
     if (!isKatexRoot || !containerRef.current) return
     containerRef.current.style.cursor = hasHoverTarget ? 'pointer' : ''
@@ -1954,6 +2000,8 @@ export function SnlSyntaxTreeView({
           onMouseMove={handleKaTeXMouseMove}
           onMouseLeave={handleKaTeXMouseLeave}
           onClick={handleClick}
+          onAuxClick={handleAuxClick}
+          onMouseDown={handleMouseDown}
           onContextMenu={handleContextMenu}
           onKeyDown={handleKeyDown}
         >

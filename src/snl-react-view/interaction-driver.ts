@@ -14,6 +14,8 @@
  *  - When no custom callbacks are provided, the default tooltip behavior
  *    from SnlRenderHooks is preserved.
  *  - onCtrlClick falls back to onClick if not defined.
+ *  - A middle click (auxiliary button 1) goes to on_middle_click only; without it the
+ *    browser keeps its default (e.g. autoscroll).
  */
 
 import type { SnlSyntaxTree } from '../snl-syntax-tree/types'
@@ -106,6 +108,11 @@ export interface SnlInteractionDriverOptions {
    * Falls back to on_click if not defined.
    */
   on_ctrl_click?: InteractionCallback
+  /**
+   * Called on a middle click (auxiliary button 1), e.g. "open in a new tab" as browsers do
+   * for links. No fallback: when absent, the view leaves the event to the browser.
+   */
+  on_middle_click?: InteractionCallback
 }
 
 /**
@@ -120,12 +127,14 @@ export class SnlInteractionDriver {
   readonly on_leave: LeaveCallback | undefined
   readonly on_click: InteractionCallback | undefined
   readonly on_ctrl_click: InteractionCallback | undefined
+  readonly on_middle_click: InteractionCallback | undefined
 
   constructor(options: SnlInteractionDriverOptions = {}) {
     this.on_hover = options.on_hover
     this.on_leave = options.on_leave
     this.on_click = options.on_click
     this.on_ctrl_click = options.on_ctrl_click
+    this.on_middle_click = options.on_middle_click
   }
 
   /**
@@ -141,6 +150,16 @@ export class SnlInteractionDriver {
     } else if (!ctx.ctrl_key && this.on_click) {
       await this.on_click(ctx)
     }
+  }
+
+  /**
+   * Dispatch a middle click. Resolves `true` when a handler took it (the view then
+   * prevents the browser's default), `false` when there is none.
+   */
+  async dispatch_middle_click(ctx: SnlInteractionContext): Promise<boolean> {
+    if (!this.on_middle_click) return false
+    await this.on_middle_click(ctx)
+    return true
   }
 
   /**

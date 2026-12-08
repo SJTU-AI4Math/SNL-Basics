@@ -1115,6 +1115,57 @@ describe('SnlInteractionDriver integration', () => {
     }
   })
 
+  it('middle click dispatches on_middle_click only, and prevents the default there', async () => {
+    const middles: SnlInteractionContext[] = []
+    const clicks: SnlInteractionContext[] = []
+    const tree = createSnlSyntaxTreeNode('sum', {
+      children: [createSnlSyntaxTreeNode('x'), createSnlSyntaxTreeNode('x')],
+    })
+    const interaction = new SnlInteractionDriver({
+      on_click: (ctx) => { clicks.push(ctx) },
+      on_middle_click: (ctx) => { middles.push(ctx) },
+    })
+    const { container } = render(
+      <SnlSyntaxTreeView tree={tree} macro_data_driver={driver} interaction_driver={interaction} />,
+    )
+    const target = await waitFor(() => {
+      const found = container.querySelector('[data-tree-path="0"]')
+      expect(found).not.toBeNull()
+      return found!
+    })
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 1 })
+    target.dispatchEvent(down)
+    expect(down.defaultPrevented).toBe(true)
+    const aux = new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 })
+    target.dispatchEvent(aux)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(aux.defaultPrevented).toBe(true)
+    expect(middles).toHaveLength(1)
+    expect(middles[0].tree_path).toEqual([0])
+    expect(clicks).toHaveLength(0)
+  })
+
+  it('middle click without on_middle_click is left to the browser', async () => {
+    const tree = createSnlSyntaxTreeNode('sum', {
+      children: [createSnlSyntaxTreeNode('x'), createSnlSyntaxTreeNode('x')],
+    })
+    const { container } = render(
+      <SnlSyntaxTreeView tree={tree} macro_data_driver={driver}
+        interaction_driver={new SnlInteractionDriver({ on_click: () => {} })} />,
+    )
+    const target = await waitFor(() => {
+      const found = container.querySelector('[data-tree-path="0"]')
+      expect(found).not.toBeNull()
+      return found!
+    })
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 1 })
+    target.dispatchEvent(down)
+    const aux = new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 })
+    target.dispatchEvent(aux)
+    expect(down.defaultPrevented).toBe(false)
+    expect(aux.defaultPrevented).toBe(false)
+  })
+
   it('Meta+click dispatches regular on_click (NOT on_ctrl_click)', async () => {
     const ctrlClicks: SnlInteractionContext[] = []
     const clicks: SnlInteractionContext[] = []

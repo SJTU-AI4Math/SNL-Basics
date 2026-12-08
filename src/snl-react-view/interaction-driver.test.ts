@@ -275,3 +275,21 @@ describe('SnlSyntaxTreeView delegated interactions', () => {
     expect(ctx.node.kind).toBe('fvar')
   })
 })
+
+describe('SnlInteractionDriver middle click', () => {
+  it('calls on_middle_click and reports that it was handled', async () => {
+    const onMiddle = vi.fn()
+    const onClick = vi.fn()
+    const driver = new SnlInteractionDriver({ on_click: onClick, on_middle_click: onMiddle })
+    await expect(driver.dispatch_middle_click(makeContext({}))).resolves.toBe(true)
+    expect(onMiddle).toHaveBeenCalledTimes(1)
+    expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it('has no fallback: without on_middle_click nothing runs', async () => {
+    const onClick = vi.fn()
+    const driver = new SnlInteractionDriver({ on_click: onClick })
+    await expect(driver.dispatch_middle_click(makeContext({}))).resolves.toBe(false)
+    expect(onClick).not.toHaveBeenCalled()
+  })
+})
